@@ -32,27 +32,13 @@ const char* WIFI_PASSWORD = "Your_password";  // TODO: set password
 
 // ========= Pin assignments =========
 // Default ESP32 I2C: SDA=21, SCL=22. Change if needed.
-// Anemometer reed switch: use any GPIO with interrupt capability
-const int ANEMOMETER_PIN = 27;         // TODO: set your anemometer pin
-const bool ANEMO_PULLUP = true;        // enable internal pullup if needed
 
 // Optional LM393 analog output pin (set to -1 to disable)
 const int LM393_ANALOG_PIN = 33;       // e.g., 33 for ADC; -1 to disable
+
 // Optional LM393 power control pin for RAIN lib (-1 to disable)
 const int LM393_POWER_PIN = -1;        // e.g., 25 to switch VCC via transistor; -1 to disable
 
-// ========= Anemometer calibration =========
-// Provided spec: 1 rotation = 2 pulses, and wind speed (m/s) = Hz * 0.34
-// Here Hz is the pulse frequency (pulses per second).
-// To fit generic formula: m/s = (pps / PPR) * MPR
-// choose: PPR = 2, MPR = PPR * 0.34 = 0.68 so that m/s = pps * 0.34
-const float ANEMO_PULSES_PER_ROTATION = 2.0f;
-const float ANEMO_MPS_PER_ROTATION = 0.68f; // 2 pulses/rotation, 0.34 m/s per pulse Hz
-
-// Calculation window for pulse frequency (ms)
-const uint32_t ANEMO_WINDOW_MS = 2000;
-const uint32_t WIFI_RECONNECT_INTERVAL_MS = 5000;
-uint32_t lastWifiReconnectAttempt = 0;
 
 // ========= Globals =========
 WebServer server(80);
