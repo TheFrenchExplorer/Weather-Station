@@ -155,8 +155,8 @@ const char MINI_DASH_ASCII[] PROGMEM = R"HTML(
       if(!txt) return null;
       const s = String(txt).trim();
       try { return JSON.parse(s); } catch(_){ /* fallback */ }
-      const g = Array.from(s.matchAll(/"green_min"\s*:\s*([0-9]+)/g)).map(m=>+m[1]);
-      const o = Array.from(s.matchAll(/"orange_min"\s*:\s*([0-9]+)/g)).map(m=>+m[1]);
+      //const g = Array.from(s.matchAll(/"green_min"\s*:\s*([0-9]+)/g)).map(m=>+m[1]);
+      //const o = Array.from(s.matchAll(/"orange_min"\s*:\s*([0-9]+)/g)).map(m=>+m[1]);
       const dry = (s.match(/"dry_raw"\s*:\s*([0-9]+)/)||[])[1];
       const wet = (s.match(/"wet_raw"\s*:\s*([0-9]+)/)||[])[1];
       const lmin = (s.match(/"lux_min"\s*:\s*([0-9.]+)/)||[])[1];
@@ -199,17 +199,6 @@ const char MINI_DASH_ASCII[] PROGMEM = R"HTML(
       badge.className = 'badge ' + tone;
     }
 
-
-    function ventCategorie(mps) {
-      if (mps === null || Number.isNaN(mps)) return ['inconnu', 'warn'];
-      if (mps < 0.5) return ['calme', 'ok'];
-      if (mps < 2) return ['petite brise', 'ok'];
-      if (mps < 5) return ['modere', 'ok'];
-      if (mps < 10) return ['soutenu', 'warn'];
-      if (mps < 20) return ['fort', 'warn'];
-      return ['tres fort', 'err'];
-    }
-
     function pluieCategorie(pct, orange, vert) {
       if (pct === null || Number.isNaN(pct)) return ['inconnu', 'warn'];
       if (pct >= vert) return ['sec', 'ok'];
@@ -247,18 +236,6 @@ const char MINI_DASH_ASCII[] PROGMEM = R"HTML(
           const note = document.getElementById('lum-note'); if (note) note.textContent = 'Calibrer min/max dans Config';
         }
 
-        setValue('vent-ms', data.wind.speed_mps, 'm/s');
-        setValue('vent-kmh', data.wind.speed_kmh, 'km/h');
-        setValue('pluie', data.lm393_percent, '%');
-        setValue('pluie-v', data.lm393_voltage_v, 'V');
-
-
-        const orange = cfg && cfg.rain ? cfg.rain.orange_min : 30;
-        const vert = cfg && cfg.rain ? cfg.rain.green_min : 70;
-
-        const [ventLabel, ventTone] = ventCategorie(data.wind.speed_mps);
-        setBadge('vent-badge', ventLabel, ventTone);
-
         const [pluieLabel, pluieTone] = pluieCategorie(data.lm393_percent, orange, vert);
         setBadge('pluie-badge', pluieLabel, pluieTone);
       } catch (err) {
@@ -294,7 +271,6 @@ const char MINI_DASH_ASCII[] PROGMEM = R"HTML(
   </header>
   <main>
     <div class="status">
-      <div class="status-pill"><strong>Vent</strong><span id="vent-badge" class="badge warn">--</span></div>
       <div class="status-pill"><strong>Pluie</strong><span id="pluie-badge" class="badge warn">--</span></div>
     </div>
     <!-- Conditions environnementales -->
@@ -303,13 +279,6 @@ const char MINI_DASH_ASCII[] PROGMEM = R"HTML(
       <div class="carte environmental primary"><div class="label">Temperature</div><div class="valeur" id="temp">--</div><div class="unite" id="temp-unit"></div><div class="commentaire">Zone de confort 18-26°C</div></div>
       <div class="carte environmental"><div class="label">Humidite</div><div class="valeur" id="hum">--</div><div class="unite" id="hum-unit"></div><div class="commentaire">Cible interieur 40-60%</div></div>
       <div class="carte environmental"><div class="label">Pression</div><div class="valeur" id="pres">--</div><div class="unite" id="pres-unit"></div><div class="commentaire">Reference mer 1013 hPa</div></div>
-    </div>
-
-    <!-- Conditions meteorologiques -->
-    <h2 style="margin-top:24px;margin-bottom:16px;color:var(--texte);font-size:18px;">🌤️ Conditions Meteorologiques</h2>
-    <div class="grid weather">
-      <div class="carte weather primary"><div class="label">Vent m/s</div><div class="valeur" id="vent-ms">--</div><div class="unite" id="vent-ms-unit"></div><div class="commentaire">Vitesse scientifique</div></div>
-      <div class="carte weather"><div class="label">Vent km/h</div><div class="valeur" id="vent-kmh">--</div><div class="unite" id="vent-kmh-unit"></div><div class="commentaire">Vitesse quotidienne</div></div>
     </div>
 
     <!-- Capteurs specialises -->
@@ -426,8 +395,8 @@ const char CONFIG_ASCII_HTML[] PROGMEM = R"HTML(
       if(!txt) return null;
       const s = String(txt).trim();
       try { return JSON.parse(s); } catch(_){ /* fallback */ }
-      const g = Array.from(s.matchAll(/"green_min"\s*:\s*([0-9]+)/g)).map(m=>+m[1]);
-      const o = Array.from(s.matchAll(/"orange_min"\s*:\s*([0-9]+)/g)).map(m=>+m[1]);
+      //const g = Array.from(s.matchAll(/"green_min"\s*:\s*([0-9]+)/g)).map(m=>+m[1]);
+      //const o = Array.from(s.matchAll(/"orange_min"\s*:\s*([0-9]+)/g)).map(m=>+m[1]);
       const dry = (s.match(/"dry_raw"\s*:\s*([0-9]+)/)||[])[1];
       const wet = (s.match(/"wet_raw"\s*:\s*([0-9]+)/)||[])[1];
       const lmin = (s.match(/"lux_min"\s*:\s*([0-9.]+)/)||[])[1];
@@ -773,8 +742,8 @@ const char ADV_ASCII_HTML[] PROGMEM = R"HTML(
       if(!txt) return null;
       const s = String(txt).trim();
       try { return JSON.parse(s); } catch(_){ /* fallback */ }
-      const g = Array.from(s.matchAll(/"green_min"\s*:\s*([0-9]+)/g)).map(m=>+m[1]);
-      const o = Array.from(s.matchAll(/"orange_min"\s*:\s*([0-9]+)/g)).map(m=>+m[1]);
+      //const g = Array.from(s.matchAll(/"green_min"\s*:\s*([0-9]+)/g)).map(m=>+m[1]);
+      //const o = Array.from(s.matchAll(/"orange_min"\s*:\s*([0-9]+)/g)).map(m=>+m[1]);
       const dry = (s.match(/"dry_raw"\s*:\s*([0-9]+)/)||[])[1];
       const wet = (s.match(/"wet_raw"\s*:\s*([0-9]+)/)||[])[1];
       const lmin = (s.match(/"lux_min"\s*:\s*([0-9.]+)/)||[])[1];
@@ -821,10 +790,6 @@ const char ADV_ASCII_HTML[] PROGMEM = R"HTML(
         setValue('pres', data.pressure_hpa, 'hPa');
         setValue('lux', data.lux, 'lx');
         setValue('lum', data.light_percent, '%');
-        setValue('vent-pps', data.wind.pulses_per_sec, 'pps');
-        setValue('vent-rpm', data.wind.rpm, 'rpm');
-        setValue('vent-ms', data.wind.speed_mps, 'm/s');
-        setValue('vent-kmh', data.wind.speed_kmh, 'km/h');
         setValue('pluie-pct', data.lm393_percent, '%');
         setValue('pluie-v', data.lm393_voltage_v, 'V');
 
@@ -885,18 +850,6 @@ const char ADV_ASCII_HTML[] PROGMEM = R"HTML(
       </div>
     </div>
 
-    <!-- Capteurs vent -->
-    <div style="margin-bottom:24px;">
-      <h2 style="margin:0 0 16px 0;color:#f8fafc;font-size:18px;">🌬️ Vent</h2>
-      <div class="grid main">
-        <div class="carte" style="border-color:rgba(56,189,248,0.4);"><div class="etiquette">Total impulsions</div><div class="valeur" id="total-imp">--</div></div>
-        <div class="carte" style="border-color:rgba(56,189,248,0.4);"><div class="etiquette">Impulsions/sec</div><div class="valeur" id="vent-pps">--</div><div class="unite" id="vent-pps-unit"></div></div>
-        <div class="carte" style="border-color:rgba(56,189,248,0.3);"><div class="etiquette">Tours/min</div><div class="valeur" id="vent-rpm">--</div><div class="unite" id="vent-rpm-unit"></div></div>
-        <div class="carte" style="border-color:rgba(56,189,248,0.4);"><div class="etiquette">Vitesse m/s</div><div class="valeur" id="vent-ms">--</div><div class="unite" id="vent-ms-unit"></div></div>
-        <div class="carte" style="border-color:rgba(56,189,248,0.3);"><div class="etiquette">Vitesse km/h</div><div class="valeur" id="vent-kmh">--</div><div class="unite" id="vent-kmh-unit"></div></div>
-      </div>
-    </div>
-
     <!-- Capteurs pluie -->
     <div style="margin-bottom:24px;">
       <h2 style="margin:0 0 16px 0;color:#f8fafc;font-size:18px;">🌧️ Pluie</h2>
@@ -911,9 +864,3 @@ const char ADV_ASCII_HTML[] PROGMEM = R"HTML(
 </body>
 </html>
 )HTML";
-
-
-
-
-
-
