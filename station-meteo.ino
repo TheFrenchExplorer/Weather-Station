@@ -4,7 +4,6 @@
   Sensors:
     - BME280 (I2C) for temperature, humidity, pressure
     - BH1750FVI (I2C) for ambient light (lux)
-    - Anemometer (reed switch) on GPIO with interrupt
     - LM393-based digital sensor (e.g., rain/sound/vibration) on GPIO
 
   Web UI:
@@ -28,32 +27,18 @@
 #include "web_pages.h"
 
 // ========= WiFi config =========
-const char* WIFI_SSID = "You_SSID";      // TODO: set SSID
+const char* WIFI_SSID = "Your_SSID";      // TODO: set SSID
 const char* WIFI_PASSWORD = "Your_password";  // TODO: set password
 
 // ========= Pin assignments =========
 // Default ESP32 I2C: SDA=21, SCL=22. Change if needed.
-// Anemometer reed switch: use any GPIO with interrupt capability
-const int ANEMOMETER_PIN = 27;         // TODO: set your anemometer pin
-const bool ANEMO_PULLUP = true;        // enable internal pullup if needed
 
 // Optional LM393 analog output pin (set to -1 to disable)
 const int LM393_ANALOG_PIN = 33;       // e.g., 33 for ADC; -1 to disable
+
 // Optional LM393 power control pin for RAIN lib (-1 to disable)
 const int LM393_POWER_PIN = -1;        // e.g., 25 to switch VCC via transistor; -1 to disable
 
-// ========= Anemometer calibration =========
-// Provided spec: 1 rotation = 2 pulses, and wind speed (m/s) = Hz * 0.34
-// Here Hz is the pulse frequency (pulses per second).
-// To fit generic formula: m/s = (pps / PPR) * MPR
-// choose: PPR = 2, MPR = PPR * 0.34 = 0.68 so that m/s = pps * 0.34
-const float ANEMO_PULSES_PER_ROTATION = 2.0f;
-const float ANEMO_MPS_PER_ROTATION = 0.68f; // 2 pulses/rotation, 0.34 m/s per pulse Hz
-
-// Calculation window for pulse frequency (ms)
-const uint32_t ANEMO_WINDOW_MS = 2000;
-const uint32_t WIFI_RECONNECT_INTERVAL_MS = 5000;
-uint32_t lastWifiReconnectAttempt = 0;
 
 // ========= Globals =========
 WebServer server(80);
@@ -63,13 +48,6 @@ bool hasBME = false;
 
 BH1750 lightMeter;       // I2C
 bool hasBH1750 = false;
-
-// Suppression de l'anémomètre
-/*volatile uint32_t anemoPulseCount = 0; // ISR incremented
-volatile uint32_t anemoLastMicros = 0; // for simple debounce
-uint32_t lastWindowStart = 0;
-uint32_t lastWindowPulses = 0;
-float lastPulsesPerSec = 0.0f;*/
 
 // Rain calibration (ADC raw). Lower -> wet, Higher -> dry
 uint16_t RAIN_DRY_RAW = 3500;
@@ -91,42 +69,12 @@ uint8_t UI_LIGHT_ORANGE_MIN = 30;
 
 Preferences prefs;
 
-// ========= ISR =========
-void IRAM_ATTR anemoISR() {
-  uint32_t now = micros();
-  // basic debounce (~3 ms) to mitigate reed bounce
-  if (now - anemoLastMicros > 3000) {
-    anemoPulseCount++;
-    anemoLastMicros = now;
-  }
-}
-
 // ========= Utility: safe JSON number =========
 String jsonNumber(float v) {
   if (isnan(v)) return "null";
   String s; s.reserve(16);
   s += String(v, 2);
   return s;
-}
-
-// ========= Sensor reading helpers =========
-void updateAnemoWindow() {
-  uint32_t now = millis();
-  uint32_t elapsed = now - lastWindowStart;
-  if (elapsed >= ANEMO_WINDOW_MS) {
-    uint32_t pulses = anemoPulseCount;
-    uint32_t pulsesInWindow = pulses - lastWindowPulses;
-    float seconds = (float)elapsed / 1000.0f;
-    lastPulsesPerSec = (seconds > 0.0f) ? (pulsesInWindow / seconds) : 0.0f;
-    lastWindowStart = now;
-    lastWindowPulses = pulses;
-  }
-}
-
-float computeWindSpeedMps(float pulsesPerSec) {
-  if (ANEMO_PULSES_PER_ROTATION <= 0.0f) return NAN;
-  float rps = pulsesPerSec / ANEMO_PULSES_PER_ROTATION;
-  return rps * ANEMO_MPS_PER_ROTATION;
 }
 
 // ========= Web assets =========
@@ -158,7 +106,6 @@ void handleAdvancedPage() {
 
 void handleApiSensors() {
   server.sendHeader("Cache-Control", "no-store");
-  updateAnemoWindow();
 
   float t = NAN, h = NAN, p = NAN;
   if (hasBME) {
@@ -208,11 +155,6 @@ void handleApiSensors() {
     }
   }
 
-  float pps = lastPulsesPerSec;
-  float mps = computeWindSpeedMps(pps);
-  float rpm = (ANEMO_PULSES_PER_ROTATION > 0.0f) ? (pps / ANEMO_PULSES_PER_ROTATION) * 60.0f : NAN;
-  float kmh = isnan(mps) ? NAN : (mps * 3.6f);
-
   String json;
   json.reserve(512);
   json += F("{");
@@ -224,12 +166,6 @@ void handleApiSensors() {
   json += F("\"lm393_analog\":"); if (lm393_a < 0) json += F("null"); else json += String(lm393_a); json += ',';
   json += F("\"lm393_voltage_v\":"); json += jsonNumber(lm393_v); json += ',';
   json += F("\"lm393_percent\":"); json += jsonNumber(lm393_pct);
-  json += F(",\"wind\":{");
-  json += F("\"pulses\":"); json += String(anemoPulseCount); json += ',';
-  json += F("\"pulses_per_sec\":"); json += jsonNumber(pps); json += ',';
-  json += F("\"rpm\":"); json += jsonNumber(rpm); json += ',';
-  json += F("\"speed_mps\":"); json += jsonNumber(mps); json += ',';
-  json += F("\"speed_kmh\":"); json += jsonNumber(kmh);
   json += F("}}");
   server.send(200, "application/json; charset=utf-8", json);
 }
@@ -370,8 +306,6 @@ void setup() {
   Serial.println(F("Booting Weather Station..."));
 
   // Pins
-  if (ANEMO_PULLUP) pinMode(ANEMOMETER_PIN, INPUT_PULLUP); else pinMode(ANEMOMETER_PIN, INPUT);
-  attachInterrupt(digitalPinToInterrupt(ANEMOMETER_PIN), anemoISR, FALLING);
 
   if (LM393_POWER_PIN >= 0) {
     pinMode(LM393_POWER_PIN, OUTPUT);
@@ -434,9 +368,6 @@ void setup() {
   server.begin();
   Serial.println(F("HTTP server started"));
 
-  lastWindowStart = millis();
-  lastWindowPulses = 0;
-
   // Load persisted UI thresholds and calibration data
   prefs.begin("ui", true);
   UI_RAIN_GREEN_MIN = prefs.getUChar("rgm", UI_RAIN_GREEN_MIN);
@@ -459,7 +390,6 @@ void setup() {
 // ========= Loop =========
 void loop() {
   server.handleClient();
-  updateAnemoWindow();
 
   wifi_mode_t mode = WiFi.getMode();
   bool staActive = (mode == WIFI_MODE_STA) || (mode == WIFI_MODE_APSTA);
