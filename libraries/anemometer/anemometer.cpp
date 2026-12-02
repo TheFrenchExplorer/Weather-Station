@@ -31,7 +31,10 @@ float lastPulsesPerSec = 0.0f;
 
 // ========= Sensor reading helpers =========
 void updateAnemoWindow() {
-  int now = std::chrono::milliseconds(1s).count() ;
+
+    auto start = steady_clock::now();
+    int now = duration_cast<milliseconds>(steady_clock::now()-start).count();
+
   int elapsed = now - lastWindowStart;
   if (elapsed >= ANEMO_WINDOW_MS) {
     uint32_t pulses = anemoPulseCount;
