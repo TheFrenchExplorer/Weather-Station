@@ -2,3 +2,6 @@
 
 # Fichiers de compilation
 *.o
+
+#Dossiers
+station/
